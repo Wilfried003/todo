@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
 const menuItems = [
   { label: "Mes tâches", href: "#" },
@@ -8,6 +8,8 @@ const taskStates = ["todo", "pending", "in progress", "done"];
 
 function Dashboard({ onLogout }) {
   const [tasks, setTasks] = useState([]);
+  // Vite uses import.meta.env for environment variables.
+  const apiBase = import.meta.env.VITE_API_URL || "http://localhost:4000";
   const [newTitle, setNewTitle] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [newState, setNewState] = useState("todo");
@@ -15,21 +17,26 @@ function Dashboard({ onLogout }) {
   const [editingId, setEditingId] = useState(null); // id of task being edited
   const [filterState, setFilterState] = useState("all");
 
-  const addTask = (event) => {
+  const addTask = async (event) => {
     if (event) event.preventDefault();
     if (!newTitle.trim()) return;
+    const payload = { title: newTitle.trim(), description: newDescription.trim(), state: newState };
     if (editingId !== null) {
-      // update existing
-      setTasks((prev) =>
-        prev.map((t) =>
-          t.id === editingId ? { ...t, title: newTitle.trim(), description: newDescription.trim(), state: newState } : t
-        )
-      );
+      const res = await fetch(`${apiBase}/tasks/${editingId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const updated = await res.json();
+      setTasks((prev) => prev.map(t => t.id === editingId ? updated : t));
     } else {
-      setTasks((prev) => [
-        ...prev,
-        { id: Date.now(), title: newTitle.trim(), description: newDescription.trim(), state: newState },
-      ]);
+      const res = await fetch(`${apiBase}/tasks`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const added = await res.json();
+      setTasks((prev) => [...prev, added]);
     }
     setNewTitle("");
     setNewDescription("");
@@ -38,15 +45,28 @@ function Dashboard({ onLogout }) {
     setIsModalOpen(false);
   };
 
-  const updateTaskState = (id, state) => {
-    setTasks((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, state } : t))
-    );
+  const updateTaskState = async (id, state) => {
+    const res = await fetch(`${apiBase}/tasks/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ state }),
+    });
+    const updated = await res.json();
+    setTasks((prev) => prev.map((t) => (t.id === id ? updated : t)));
   };
 
-  const deleteTask = (id) => {
+  const deleteTask = async (id) => {
+    await fetch(`${apiBase}/tasks/${id}`, { method: 'DELETE' });
     setTasks((prev) => prev.filter((t) => t.id !== id));
   };
+
+  useEffect(() => {
+    // load tasks from API
+    fetch(`${apiBase}/tasks`)
+      .then(r => r.json())
+      .then(setTasks)
+      .catch(console.error);
+  }, []);
 
   return (
     <div className="dashboard">
