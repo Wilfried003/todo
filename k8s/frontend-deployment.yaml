@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-frontend
+  labels:
+    app: todo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: todo-frontend
+  template:
+    metadata:
+      labels:
+        app: todo-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: yourregistry/todo-frontend:latest
+          ports:
+            - containerPort: 3000
+          # if you build the Vite dev server or a static build, adjust accordingly
+          env:
+            - name: VITE_API_URL
+              value: http://todo-backend:4000  # service name of backend if exists
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-frontend-svc
+spec:
+  selector:
+    app: todo-frontend
+  type: LoadBalancer
+  ports:
+    - port: 80
+      targetPort: 3000
+      protocol: TCP

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Dashboard from "./Dashboard";
 
 const initialLogin = { email: "", password: "" };
 const initialSignup = { fullName: "", email: "", password: "", confirmPassword: "" };
@@ -9,6 +10,7 @@ function App() {
   const [signupData, setSignupData] = useState(initialSignup);
   const [loginFeedback, setLoginFeedback] = useState({ text: "", type: "" });
   const [signupFeedback, setSignupFeedback] = useState({ text: "", type: "" });
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   const handleLoginSubmit = (event) => {
     event.preventDefault();
@@ -18,7 +20,9 @@ function App() {
       return;
     }
 
-    setLoginFeedback({ text: "Connexion validee (mode demo).", type: "success" });
+    // in a real app you'd authenticate here; demo simply flips state
+    setLoginFeedback({ text: "Connexion validée (mode demo).", type: "success" });
+    setIsLoggedIn(true);
   };
 
   const handleSignupSubmit = (event) => {
@@ -42,6 +46,17 @@ function App() {
     setSignupFeedback({ text: "Compte cree avec succes (mode demo).", type: "success" });
     setSignupData(initialSignup);
   };
+
+  const handleLogout = () => {
+    setIsLoggedIn(false);
+    setLoginData(initialLogin);
+    setActiveTab("login");
+    setLoginFeedback({ text: "", type: "" });
+  };
+
+  if (isLoggedIn) {
+    return <Dashboard onLogout={handleLogout} />;
+  }
 
   return (
     <main className="auth-shell">
